@@ -1,4 +1,4 @@
-# 🎮 Kelatos Game Engine & Prototyping
+# 🎮 Q'Game Engine & Prototyping
 
 Repositorio oficial de desarrollo para los proyectos de videojuegos y sistemas interactivos de **Kelatos**.
 
@@ -13,5 +13,5 @@ Repositorio oficial de desarrollo para los proyectos de videojuegos y sistemas i
 - `/docs` - Documentación técnica y diseño de juego.
 
 ---
-*Desarrollado bajo la dirección de producción de Kelatos.*
+*Desarrollado bajo la dirección de producción de Nero.*
 
