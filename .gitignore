@@ -1,19 +1,54 @@
-# Dependencias y entornos
-node_modules/
-dist/
-build/
-.env
+# ============================================
+# .gitignore para Q-Game Engine
+# NO excluir código fuente (.js, .html, .css, .json)
+# ============================================
+
+# --- Sistema operativo ---
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Logs y depuración
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
-*.log
-
-# Editores y entornos de desarrollo
-.vscode/
+# --- Editores / IDEs ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo
+*~
+
+# --- Dependencias (si algún día usas npm) ---
+node_modules/
+package-lock.json
+yarn.lock
+
+# --- Builds y temporales ---
+dist/
+build/
+.cache/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Variables de entorno / secretos ---
+.env
+.env.local
+.env.*.local
+
+# --- Backups y archivos temporales ---
+*.bak
+*.tmp
+*.orig
+*.rej
+
+# --- NO ignorar el código del juego ---
+# (aunque parezca obvio, lo dejamos explícito para evitar accidentes)
+!js/
+!js/**
+!*.js
+!*.html
+!*.css
+!*.json
+!assets/
+!assets/**
