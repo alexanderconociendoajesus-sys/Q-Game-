@@ -1,0 +1,458 @@
+/* --- MOTOR GRÁFICO PLAY STORE UI & HUD DEFINITIVO (Estilo TotK) --- */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+* {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+body, html {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: #0d1117;
+    font-family: 'Rajdhani', sans-serif;
+}
+
+#game-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    display: block;
+    z-index: 1;
+}
+
+/* --- HUD SUPERIOR IZQUIERDO --- */
+#hud-top {
+    position: fixed;
+    top: max(env(safe-area-inset-top, 30px), 30px); 
+    left: 12px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 30;
+    pointer-events: none;
+}
+
+#hud-top > * { pointer-events: auto; }
+
+.hud-group-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: flex-start;
+}
+
+#hearts-container {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 2px 4px;
+    background: rgba(13, 17, 23, 0.6);
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.heart {
+    width: 22px;
+    height: 22px;
+    background-color: #f87171;
+    mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
+    mask-size: cover;
+    -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
+    -webkit-mask-size: cover;
+    transition: background-color 0.2s ease;
+}
+
+.heart.empty {
+    background-color: rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 0 0 1px #8AD3CC;
+}
+
+#rupees, #hud-weather, #hud-xp-container, #hud-totk-orbs {
+    background: rgba(13, 17, 23, 0.85);
+    border: 1px solid rgba(138, 211, 204, 0.5);
+    color: #8AD3CC;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 10px;
+    width: fit-content;
+    box-shadow: 0 0 5px rgba(138, 211, 204, 0.2);
+}
+
+#hud-xp-container {
+    border-color: #a855f7;
+    color: #d8b4fe;
+}
+
+#stamina-wheel-container {
+    width: 40px;
+    height: 40px;
+    margin-top: 2px;
+    margin-left: 2px;
+}
+.stamina-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+.stamina-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.2);
+    stroke-width: 3;
+}
+.stamina-fill {
+    fill: none;
+    stroke: #8AD3CC;
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.1s linear;
+}
+
+/* --- HUD SUPERIOR DERECHO --- */
+.hud-btn-container {
+    position: fixed;
+    top: max(env(safe-area-inset-top, 30px), 30px);
+    right: 120px;
+    display: flex;
+    gap: 6px;
+    z-index: 30;
+    align-items: center;
+    flex-wrap: wrap; /* Para que los botones de Datos y TotK bajen si no caben */
+    justify-content: flex-end;
+    max-width: 250px;
+}
+
+.layer-btns {
+    display: flex;
+    gap: 2px;
+    background: rgba(13, 17, 23, 0.85);
+    padding: 2px;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 6px;
+}
+
+.layer-btns button {
+    background: transparent;
+    color: #8b949e;
+    border: none;
+    padding: 4px 6px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.layer-btns button.active {
+    color: #d4af37;
+    background: rgba(212, 175, 55, 0.15);
+    text-shadow: 0 0 8px rgba(212, 175, 55, 0.8);
+}
+
+.hud-btn {
+    background: rgba(13, 17, 23, 0.85);
+    color: #d4af37;
+    border: 1px solid #d4af37;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.hud-btn:hover {
+    box-shadow: 0 0 12px #8AD3CC;
+    border-color: #8AD3CC;
+}
+
+/* B26 y B27: Hacer visibles los botones inyectados */
+#btn-wiki, #btn-totk-guide {
+    display: block !important; 
+    padding: 4px 6px;
+    font-size: 10px;
+}
+
+/* --- MINIMAPA Y CLIMA --- */
+#hud-minimap-container {
+    position: fixed;
+    top: max(env(safe-area-inset-top, 30px), 30px);
+    right: 15px;
+    width: 90px;
+    height: 90px;
+    background: rgba(13, 17, 23, 0.9);
+    border: 2px solid #8AD3CC;
+    border-radius: 50%;
+    overflow: hidden;
+    z-index: 30;
+    box-shadow: 0 0 12px rgba(138, 211, 204, 0.4);
+    pointer-events: auto;
+    cursor: pointer;
+}
+#hudMiniMapCanvas { width: 100%; height: 100%; display: block; }
+
+/* --- HUD INFERIOR Y TELEMETRÍA --- */
+#hud-stats {
+    position: fixed;
+    bottom: 10px;
+    left: 130px;
+    color: #00ffcc;
+    font-family: monospace;
+    font-size: 9px;
+    pointer-events: none;
+    z-index: 30;
+    background: rgba(13, 17, 23, 0.85);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 255, 204, 0.3);
+}
+
+@media (max-width: 900px) { #hud-stats { display: none !important; } }
+
+#toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(13, 17, 23, 0.96);
+    border: 2px solid #00ffcc;
+    color: #e6edf3;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    z-index: 40;
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+    white-space: nowrap;
+}
+
+/* --- CONTROLES TÁCTILES --- */
+#touch-controls { position: fixed; inset: 0; pointer-events: none; z-index: 25; }
+#touch-controls.hidden { display: none; }
+
+#joystick-base {
+    position: absolute;
+    bottom: max(env(safe-area-inset-bottom, 30px), 30px);
+    left: 30px;
+    width: 110px;
+    height: 110px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(138, 211, 204, 0.4);
+    border-radius: 50%;
+    pointer-events: auto;
+}
+#joystick-stick {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 45px;
+    height: 45px;
+    background: rgba(138, 211, 204, 0.3);
+    border: 1px solid #8AD3CC;
+    border-radius: 50%;
+}
+
+/* Rejilla de botones en rombo (Derecha) */
+.touch-btn-group {
+    position: absolute;
+    bottom: max(env(safe-area-inset-bottom, 20px), 20px);
+    right: 20px;
+    width: 180px;
+    height: 180px;
+    pointer-events: auto;
+}
+
+.action-btn {
+    position: absolute;
+    width: 55px; height: 55px;
+    background: rgba(10, 20, 35, 0.7);
+    border: 1.5px solid rgba(138, 211, 204, 0.6);
+    color: #8AD3CC;
+    border-radius: 50%;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+}
+.action-btn:active { transform: scale(0.9); background: rgba(212, 175, 55, 0.8); color: #0d1117; }
+
+/* Posiciones del Rombo */
+#btn-jump   { bottom: 125px; right: 65px; }  /* Arriba */
+#btn-attack { bottom: 75px;  right: 130px; } /* Izquierda (Arco) */
+#btn-sword  { bottom: 75px;  right: 65px; }  /* Centro (Espada) */
+#btn-portal { bottom: 75px;  right: 0px; }   /* Derecha (Bomba) */
+#btn-action { bottom: 20px;  right: 65px; }  /* Abajo (Magia/Acción) */
+
+//* ⚡ BOTÓN DE CORRER (Más arriba y a la izquierda) */
+#btn-sprint { 
+    position: fixed;
+    bottom: 210px;  /* 👈 Lo subimos más */
+    left: 20px;     /* 👈 Más a la izquierda */
+    width: 55px; height: 55px;
+    border-color: #00ffcc !important; 
+    color: #00ffcc !important;
+    background: rgba(10, 20, 35, 0.7);
+    border-radius: 50%;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    pointer-events: auto;
+    z-index: 30;
+}
+
+/* 🎯 BOTÓN DE Z-TARGET (Derecha, a la misma altura que Correr) */
+#btn-target {
+    position: fixed;
+    right: 40px;  
+    bottom: 160px;
+    width: 55px; height: 55px;
+    background: rgba(255, 51, 68, 0.3);
+    border: 2px solid #ff3344;
+    color: #ff3344;
+    border-radius: 50%;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto;
+    backdrop-filter: blur(4px);
+    z-index: 30;
+}
+
+#btn-quantum {
+    position: absolute;
+    bottom: 75px;
+    right: 160px;
+    width: 50px; height: 50px;
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.8);
+}
+
+#btn-target:active { background: rgba(255, 51, 68, 0.8); }
+
+/* 🎯 Punto de mira para el Arco (Crosshair) */
+#crosshair {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px; height: 20px;
+    pointer-events: none;
+    z-index: 50;
+    display: none;
+}
+#crosshair::before, #crosshair::after {
+    content: ''; position: absolute;
+    background: #00ffcc; box-shadow: 0 0 5px #00ffcc;
+}
+#crosshair::before { top: 9px; left: 0; width: 20px; height: 2px; }
+#crosshair::after { top: 0; left: 9px; width: 2px; height: 20px; }
+
+/* --- MENÚS Y MODALES --- */
+#map-modal { position: fixed; inset: 0; background: rgba(5, 8, 12, 0.94); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 10px; backdrop-filter: blur(8px); }
+#map-modal.hidden { display: none !important; }
+.menu-pausa-container { width: 100%; max-width: 440px; height: 85vh; max-height: 540px; background: linear-gradient(180deg, #161b22 0%, #0d1117 100%); border: 3px solid #d4af37; border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 0 25px rgba(212, 175, 55, 0.35); overflow: hidden; }
+#map-ui-bar { background: rgba(22, 27, 34, 0.98); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d4af37; color: #d4af37; }
+.tab-btn { background: #0d1117; color: #8b949e; border: 1px solid #30363d; padding: 4px 8px; font-size: 10px; font-family: 'Cinzel', serif; font-weight: 700; border-radius: 4px; cursor: pointer; }
+.tab-btn.active { background: #d4af37; color: #0d1117; border-color: #d4af37; box-shadow: 0 0 8px rgba(212, 175, 55, 0.6); font-weight: 900; }
+.menu-body { flex: 1; display: flex; flex-direction: column; padding: 10px; overflow-y: auto; }
+.menu-tab-content { display: none; flex: 1; flex-direction: column; }
+.menu-tab-content.active { display: flex; }
+.inventory-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.inventory-slot { background: rgba(22, 27, 34, 0.8); border: 1px solid #d4af37; border-radius: 6px; padding: 8px; text-align: center; color: #fff; font-size: 10px; }
+#map-container { width: 100%; height: 100%; background: #080c10; border-radius: 6px; overflow: hidden; position: relative; flex: 1; min-height: 220px; border: 1px solid #30363d; }
+#mapCanvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+#game-over { position: fixed; inset: 0; background: rgba(10, 14, 20, 0.97); z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-family: 'Cinzel', serif; padding: 20px; text-align: center; }
+.menu-tab-content h3 { text-shadow: 0 0 5px #8AD3CC; }
+#compendium-list::-webkit-scrollbar { width: 4px; }
+#compendium-list::-webkit-scrollbar-thumb { background: #8AD3CC; border-radius: 2px; }
+#weather-banner { position: fixed; top: 15%; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(10, 20, 30, 0.9), transparent); border-top: 1px solid rgba(138, 211, 204, 0.5); border-bottom: 1px solid rgba(138, 211, 204, 0.5); color: #8AD3CC; padding: 10px 40px; font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1s ease, transform 1s ease; z-index: 50; text-shadow: 0 0 10px rgba(138, 211, 204, 0.8); }
+#weather-banner.show { opacity: 1; transform: translateX(-50%) translateY(10px); }
+
+
+/* --- 🧠 ORÁCULO (AGENTE IA) --- */
+#ai-agent-btn {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 55px; height: 55px;
+    background: rgba(13, 17, 23, 0.9);
+    border: 2px solid #a855f7;
+    border-radius: 50%;
+    color: #a855f7;
+    font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.6);
+}
+
+#ai-agent-chat {
+    position: fixed;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 400px;
+    height: 320px;
+    background: rgba(5, 8, 12, 0.96);
+    border: 2px solid #a855f7;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    z-index: 9999;
+    box-shadow: 0 0 25px rgba(168, 85, 247, 0.4);
+    font-family: monospace;
+}
+#ai-agent-chat.hidden { display: none !important; }
+
+#ai-header {
+    background: rgba(168, 85, 247, 0.15);
+    padding: 8px 12px;
+    color: #d8b4fe;
+    font-weight: bold;
+    border-bottom: 1px solid rgba(168, 85, 247, 0.4);
+    display: flex;
+    justify-content: space-between;
+}
+
+#ai-messages {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    color: #cbd5e1;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ai-msg {
+    padding: 8px;
+    border-radius: 6px;
+    max-width: 90%;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+.ai-msg.bot {
+    background: rgba(168, 85, 247, 0.1);
+    border-left: 3px solid #a855f7;
+    align-self: flex-start;
+}
+.ai-msg.user {
+    background: rgba(212, 175, 55, 0.2);
+    border-right: 3px solid #d4af37;
+    align-self: flex-end;
+    color: #fff;
+}
