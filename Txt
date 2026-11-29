@@ -1,0 +1,32 @@
+
+**Nota:** El `index.html` carga los módulos ES6 directamente desde la raíz mediante `<script type="module" src="game.js">`.
+
+---
+
+## 🎮 Mecánicas Principales
+
+- **Z-Target:** Fija enemigos, cambia la cámara al hombro y activa el escudo.
+- **Pulso Cuántico (Botón B):** Lanza enemigos y partículas por los aires mediante una onda de choque probabilística.
+- **Clima dinámico:** Reacciona a la órbita de la Tierra, la Luna y la temperatura.
+- **Crafteo químico:** Combina agua, acero y pólvora para crear objetos.
+- **Culling sensorial:** Solo se renderiza lo que el jugador ve (ahorro de CPU en móvil).
+
+---
+
+## 🛠️ Stack Tecnológico
+
+| Capa | Tecnología |
+|------|------------|
+| Render 3D | Three.js (WebGL) |
+| Lógica y físicas | JavaScript ES6 (módulos) |
+| Persistencia | localStorage (`SaveManager.js`) |
+| IA local | `LocalAIAgent.js` (Oráculo) |
+| Plataformas | PC (navegador) y Android (navegador móvil) |
+
+---
+
+## 🚀 Cómo Ejecutar el Proyecto
+
+1. Clona el repositorio:
+   ```bash
+   git clone https://github.com/alexanderconociendoajesus-sys/Q-Game-.git
