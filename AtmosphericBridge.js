@@ -79,18 +79,25 @@ class AtmosphericBridge {
      * Conecta con el sistema de clima para cambiar la atmósfera
      */
     dispatchWeatherEvent(humidity, windSpeed, rainProb) {
-        // Aquí es donde el juego "siente" la atmósfera.
-        // Podemos modificar el SkyManager o el ClimateSystem.
-        
-        if (window.ClimateMgr) {
-            // Si la humedad es muy alta y hay agentes cayendo
-            if (humidity > 0.6 && rainProb > 0.3) {
-                if (window.ClimateMgr.currentWeather !== 'rain') {
-                    window.ClimateMgr.currentWeather = 'rain';
-                    window.ClimateMgr.setTargetVisuals();
-                    window.ClimateMgr.updateWeatherUI();
-                }
-            } 
+    if (!window.ClimateMgr) return;
+
+    // ✅ FIX B7: AtmosPhysics tiene prioridad (física solar). Solo si NO hay
+    // AtmosPhysics activo, dejamos que este bridge module el clima.
+    if (window.AtmosPhysics) return;
+
+    const cm = window.ClimateMgr;
+    let next = 'clear';
+    if (humidity > 0.6 && rainProb > 0.3) next = 'rain';
+    else if (windSpeed > 8.0) next = 'breeze';
+
+    if (cm.currentWeather !== next) {
+        cm.currentWeather = next;
+        cm.setTargetVisuals();
+        cm.updateWeatherUI();
+    }
+
+  
+
             // Si el viento es extremo
             else if (windSpeed > 8.0) {
                 if (window.ClimateMgr.currentWeather !== 'breeze') {
@@ -108,7 +115,7 @@ class AtmosphericBridge {
                 }
             }
         }
-    }
+  
 
     /**
      * El jugador usa el Pulso Cuántico para crear un Tornado

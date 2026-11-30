@@ -20,9 +20,12 @@ class SeasonSystem {
         let angle = Math.atan2(earthPos.z, earthPos.x);
         
         // Normalizar el ángulo de 0 a 4 (4 estaciones)
-        let seasonIndex = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * 4) % 4;
+      
+        // ✅ FIX S7: normalizar angle a [0, 2π) antes de calcular estación
+let normalized = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+let seasonIndex = Math.floor((normalized / (Math.PI * 2)) * 4) % 4;
         
-        let oldSeason = this.currentSeason;
+      let oldSeason = this.currentSeason;
         let newSeason = 'spring';
 
         switch (seasonIndex) {

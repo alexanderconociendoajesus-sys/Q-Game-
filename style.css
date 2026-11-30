@@ -456,3 +456,20 @@ body, html {
     align-self: flex-end;
     color: #fff;
 }
+/* --- 🏔️ MODO PANORAMA (PATCH-28) --- */
+#panorama-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+#panorama-hud::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(10, 15, 25, 0.3) 100%);
+    pointer-events: none;
+    z-index: -1;
+}

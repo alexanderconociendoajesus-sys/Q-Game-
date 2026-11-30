@@ -263,40 +263,39 @@ class SaveManager {
      * @param {number} index - índice del autosave (0-4)
      */
     load(slotType = 'manual', index = 0) {
-        const data = slotType === 'manual' ? this.manualSlot : this.autoSlots[index];
-
-        if (!data) {
-            if (typeof showToast === 'function') showToast('❌ No hay datos en esta ranura.');
-            return false;
-        }
-
-        // Verificar versión
-        if (data.version !== this.CURRENT_VERSION) {
-            console.warn(`⚠️ [SaveManager] Save v${data.version} vs actual v${this.CURRENT_VERSION}. Migrando...`);
-            // Futuro: aplicar migraciones
-        }
-
-        this._applyAllData(data);
-
-        // Forzar recarga del mundo en la capa correcta
-        if (typeof changeLayer === 'function' && data.layer) {
-    changeLayer(data.layer);
-    // 🚑 PARCHE: Esperar 500ms a que el mundo se construya antes de forzar enemigos
-    setTimeout(() => {
-        if (typeof spawnLayerEnemies === 'function') spawnLayerEnemies(data.layer);
-    }, 500);
-}
-
-        // Actualizar UI
-        if (typeof updateHeartsUI === 'function') updateHeartsUI();
-        if (typeof updateStaminaUI === 'function') updateStaminaUI();
-        if (typeof updateRupeesUI === 'function') updateRupeesUI();
-        if (typeof updateInventoryUI === 'function') updateInventoryUI();
-        if (typeof updateAdventureUI === 'function') updateAdventureUI();
-
-        if (typeof showToast === 'function') showToast('✅ Partida cargada correctamente');
-        return true;
+    const data = slotType === 'manual' ? this.manualSlot : this.autoSlots[index];
+    if (!data) {
+        if (typeof showToast === 'function') showToast('❌ No hay datos en esta ranura.');
+        return false;
     }
+
+    this._applyAllData(data);
+
+    if (typeof changeLayer === 'function' && data.layer) {
+        changeLayer(data.layer);
+        // ✅ FIX B8: spawn de enemigos solo si la capa se aplicó y NO hay enemigos ya
+        const trySpawn = (attemptsLeft) => {
+            if (attemptsLeft <= 0) return;
+            if (typeof enemies3D !== 'undefined' && enemies3D.length > 0) return; // ya hay
+            if (typeof spawnLayerEnemies === 'function') {
+                try { spawnLayerEnemies(data.layer); } catch (_) {}
+            }
+            if (typeof enemies3D !== 'undefined' && enemies3D.length === 0) {
+                setTimeout(() => trySpawn(attemptsLeft - 1), 250);
+            }
+        };
+        setTimeout(() => trySpawn(4), 300);
+    }
+
+    if (typeof updateHeartsUI === 'function') updateHeartsUI();
+    if (typeof updateStaminaUI === 'function') updateStaminaUI();
+    if (typeof updateRupeesUI === 'function') updateRupeesUI();
+    if (typeof updateInventoryUI === 'function') updateInventoryUI();
+    if (typeof updateAdventureUI === 'function') updateAdventureUI();
+
+    if (typeof showToast === 'function') showToast('✅ Partida cargada correctamente');
+    return true;
+}
 
     /**
      * Persiste el índice (manualSlot + autoSlots) al localStorage.
@@ -336,25 +335,23 @@ class SaveManager {
      * Obtiene la lista de autosaves (para UI).
      */
     getAutoSlots() {
-        return this.autoSlots.map((slot, i) => ({
-            index: i,
-            timestamp: slot.timestamp,
-            level: slot.progression?.level || 1,
-            layer: slot.layer || 'surface',
-        }));
-    }
+    return this.autoSlots.map((slot, i) => ({
+        index: i,
+        timestamp: slot.timestamp,
+        // ✅ FIX B6: leer desde providers.progression
+        level: slot.providers?.progression?.level ?? 1,
+        layer: slot.layer || 'surface'
+    }));
+}
 
-    /**
-     * Obtiene info del slot manual (para UI).
-     */
-    getManualSlot() {
-        if (!this.manualSlot) return null;
-        return {
-            timestamp: this.manualSlot.timestamp,
-            level: this.manualSlot.progression?.level || 1,
-            layer: this.manualSlot.layer || 'surface',
-        };
-    }
+getManualSlot() {
+    if (!this.manualSlot) return null;
+    return {
+        timestamp: this.manualSlot.timestamp,
+        level: this.manualSlot.providers?.progression?.level ?? 1,  // ✅ FIX B6
+        layer: this.manualSlot.layer || 'surface'
+    };
+}
 
     /**
      * Elimina TODOS los saves (debug o "nueva partida").

@@ -127,6 +127,9 @@ class ProgressionSystem {
             updateAdventureUI();
         }
     }
+  createXpHUD() {
+    // Función que se llamará cuando se cree la UI de XP
+  }
 }
 
 window.ProgressionMgr = new ProgressionSystem();

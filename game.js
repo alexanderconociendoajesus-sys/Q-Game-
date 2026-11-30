@@ -71,29 +71,29 @@ let mapCanvas, mapCtx, hudMiniMapCanvas, hudMiniMapCtx;
 let isMapOpen = false;
 let fpsAccumulator = 0, fpsFrames = 0, currentFps = 60;
 
+    
 /* ============================================================
  * HORIZONTE ESTILO BOTW
- * ============================================================ */
+ * ============================================================ */// 👈 Esta llave cierra la función anterior (initCozyDecorations)
+
 function initBotwHorizon() {
     horizonGroup = new THREE.Group();
     scene.add(horizonGroup);
 
     const groundGeo = new THREE.PlaneGeometry(320, 320, 40, 40);
     groundGeo.rotateX(-Math.PI / 2);
-
     const posAttr = groundGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
-        const vx = posAttr.getX(i);
-        const vz = posAttr.getZ(i);
+        const vx = posAttr.getX(i), vz = posAttr.getZ(i);
         const vy = (Math.sin(vx * 0.08) * Math.cos(vz * 0.08) * 4 + 4) - 0.65;
         posAttr.setY(i, vy);
     }
     groundGeo.computeVertexNormals();
-
     const groundMat = new THREE.MeshLambertMaterial({ color: 0x3a7d44, flatShading: true });
     distantGroundMesh = new THREE.Mesh(groundGeo, groundMat);
     horizonGroup.add(distantGroundMesh);
 
+    // ✅ REVERTIDO: Volvemos a las montañas individuales para recuperar la variación
     const mountainMat = new THREE.MeshLambertMaterial({ color: 0x4a5c75, flatShading: true });
     const mountainCount = 32;
     for (let i = 0; i < mountainCount; i++) {
@@ -108,7 +108,7 @@ function initBotwHorizon() {
         mountain.rotation.y = Math.random() * Math.PI;
         horizonGroup.add(mountain);
     }
-}
+    }
 
 /* ============================================================
  * TEXTURAS Y DECORACIÓN
@@ -144,18 +144,28 @@ function initProceduralTextures() {
 let decorGroup = null, ambientParticles = null;
 function initCozyDecorations() {
     decorGroup = new THREE.Group(); scene.add(decorGroup);
-    const rockMat = new THREE.MeshLambertMaterial({ color: 0x64748b, flatShading: true });
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    const rockMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+    
+    // ✅ PATCH-37: InstancedMesh para las 35 rocas
+    const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 35);
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < 35; i++) {
         const angle = Math.random() * Math.PI * 2, dist = 6 + Math.random() * 55;
         const rx = Math.cos(angle) * dist, rz = Math.sin(angle) * dist;
         const ry = getTerrainHeight(rx, rz);
         const scale = 0.5 + Math.random() * 1.1;
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(scale, 0), rockMat);
-        rock.position.set(rx, ry + (scale * 0.35), rz);
-        rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-        rock.scale.set(1.2, 0.75, 1.0); rock.castShadow = true; rock.receiveShadow = true;
-        decorGroup.add(rock);
+        
+        dummy.position.set(rx, ry + (scale * 0.35), rz);
+        dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        dummy.scale.set(scale * 1.2, scale * 0.75, scale * 1.0);
+        dummy.updateMatrix();
+        rocks.setMatrixAt(i, dummy.matrix);
     }
+    rocks.castShadow = true; rocks.receiveShadow = true;
+    decorGroup.add(rocks);
+
+    // Partículas (igual que antes)
     const count = 120, positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
         positions[i * 3] = (Math.random() - 0.5) * 45;
@@ -217,17 +227,35 @@ function bootGame() {
         }, { once: true });
     }
 
-    if (window.SaveManager) safeCall('SaveManager', () => console.log('💾 [SaveManager] Listo.'));
+    if (window.SaveManager) {     setTimeout(() => {         safeCall('SaveManager', () => console.log('💾 [SaveManager] Listo.'));     }, 100); }
     if (window.TerrainMgr) safeCall('TerrainMgr', () => window.TerrainMgr.init());
     if (window.SelfHealer) safeCall('SelfHealer', () => window.SelfHealer.init());
     if (window.RealTimeAgent) safeCall('RealTimeAgent', () => window.RealTimeAgent.init());
     if (window.ClimateMgr) safeCall('ClimateMgr', () => window.ClimateMgr.init());
-    if (window.ProgressionMgr) safeCall('ProgressionMgr', () => window.ProgressionMgr.init());
+  if (window.SkyMgr) {
+    try { window.SkyMgr.init(scene, dirLight, hemiLight); } 
+    catch(e) { console.error('❌ Error dentro de SkyManager.init:', e); }
+} else {
+    console.error('❌ SkyManager no existe en window. Revisa el index.html');
+  }
+  if (window.ProgressionMgr) {     safeCall('ProgressionMgr', () => {         try { window.ProgressionMgr.init(); }          catch(e) { console.warn('⚠️ Error en ProgressionMgr.init:', e); }     }); }
     if (window.WorldLifeMgr) safeCall('WorldLifeMgr', () => window.WorldLifeMgr.init(scene));
     if (window.TotkMgr) safeCall('TotkMgr', () => window.TotkMgr.init(scene));
     if (window.ClockMgr) safeCall('WorldClock', () => window.ClockMgr.init(scene, dirLight, hemiLight));
     if (window.CelestialEngine) safeCall('CelestialEngine', () => console.log("🪐 [Sistema Solar] Motor de relatividad activo."));
     if (window.AtmosPhysics) safeCall('AtmosPhysics', () => console.log("🌍 [Atmósfera] Física de fluidos y termodinámica activa."));
+    // ✅ FIX S2: forzar primer tick de AtmosPhysics antes de cycleWeather
+if (window.AtmosPhysics && playerGroup) {
+    safeCall('AtmosPhysicsFirstTick', () => 
+        window.AtmosPhysics.update(0.016, playerGroup.position));
+}
+  // ✅ FASE 0: Universo Vivo
+if (window.UniversalEngine && window.UniversalEngine.init) {
+    safeCall('UniversalEngineInit', () => window.UniversalEngine.init(scene));
+}
+if (window.UniversePersistence) {
+    safeCall('UniversePersistence', () => window.UniversePersistence.init());
+}
     if (window.WaterMgr) safeCall('WaterMgr', () => console.log("💧 [Agua] Sistema de humedad activo."));
     if (window.ChemistryMgr) safeCall('ChemistryMgr', () => console.log("🧪 [Química] Laboratorio de reacciones listo."));
     if (window.SeasonMgr) safeCall('SeasonMgr', () => console.log("🍂 [Estaciones] Ciclo orbital activo."));
@@ -258,6 +286,10 @@ function bootGame() {
     }
 
     renderMaps(true);
+  // ✅ PATCH-23/24/25: Sistema de vista panorámica + impostores + islas
+if (window.DistantLOD) safeCall('DistantLOD', () => window.DistantLOD.init(scene));
+if (window.SkyIslands) safeCall('SkyIslands', () => window.SkyIslands.init(scene));
+if (window.Panorama) safeCall('Panorama', () => window.Panorama.init(scene, camera, window.SkyMgr));
     animate();
     showToast("Mundo 3D cargado correctamente");
     setTimeout(checkAudioUnlock, 2500);
@@ -281,56 +313,54 @@ function checkAudioUnlock() {
     document.body.appendChild(btn);
 }
 
-if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', bootGame, { once: true });
-else bootGame();
+
 
 /* ============================================================
  * JUGADOR Y TERRENO
  * ============================================================ */
 function triggerJump() {
     if (isGamePaused() || !playerGroup) return;
-    
+
     if (targetEnemy && (input.x !== 0 || input.y !== 0)) {
         const enemyPos = targetEnemy.group.position;
         const dist = playerGroup.position.distanceTo(enemyPos);
-        
-        // 🎯 VENTANA DE PERFECT DODGE (0.3 segundos antes del ataque)
-        // Necesitamos saber si el enemigo está atacando. Podemos usar la distancia o un flag.
-        // Por ahora, usamos una probabilidad basada en la distancia.
-        const perfectDodgeChance = dist < 4.0 ? 0.6 : 0.3; // Más fácil si está cerca
-        
-        if (Math.random() < perfectDodgeChance) {
-            // ¡PERFECT DODGE!
-            window.flurryRushActive = true;
-            window.flurryRushTimer = 3.0; // 3 segundos de tiempo ralentizado
-            showToast("💨 ¡PERFECT DODGE! ¡Flurry Rush activado!");
-            
-            // Efecto visual: El enemigo se vuelve más lento (visualmente)
-            if (window.AudioMgr && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('portal');
-            
-            // Invulnerabilidad total
-            player.invulnTimer = 1.5;
-        } else {
-            // Esquiva normal
-            player.invulnTimer = 0.6;
-            showToast("💨 Esquivando...");
-        }
 
-        // Movimiento de esquiva
-        const dodgeDir = new THREE.Vector3(input.x, 0, -input.y).normalize();
-        playerGroup.position.addScaledVector(dodgeDir, 20.0 * 0.15);
-        
-        // Animación
-        if (input.y < 0) playerGroup.rotation.x = 0.5;
-        else playerGroup.rotation.z = input.x * 0.5;
-        setTimeout(() => { if(playerGroup) { playerGroup.rotation.x = 0; playerGroup.rotation.z = 0; } }, 300);
+        const enemyAttacking = targetEnemy.isAttacking === true;
+        const perfectWindow = enemyAttacking && dist < 4.0;
+        // ✅ FIX S3: solo un perfect dodge cada 5s por enemigo
+        const now = performance.now();
+        const lastDodge = targetEnemy._lastPerfectDodge || 0;
+        const canPerfectDodge = (now - lastDodge) > 5000;
 
-        return;
+            if (perfectWindow && canPerfectDodge) {
+        targetEnemy._lastPerfectDodge = now;
+        window.flurryRushActive = true;
+        window.flurryRushTimer = 3.0;
+        window._flurryCollapseDone = false; // ✅ reset AQUÍ, antes del return
+        showToast("💨 ¡PERFECT DODGE! ¡Flurry Rush activado!");
+        if (window.AudioMgr && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('portal');
+        player.invulnTimer = 1.5;
+    } else {
+        player.invulnTimer = 0.6;
+        showToast("💨 Esquivando...");
     }
+    
+    const dodgeDir = new THREE.Vector3(input.x, 0, -input.y).normalize();
+    playerGroup.position.addScaledVector(dodgeDir, 20.0 * 0.15);
+
+    if (input.y < 0) playerGroup.rotation.x = 0.5;
+    else playerGroup.rotation.z = input.x * 0.5;
+    setTimeout(() => {
+        if (playerGroup) { playerGroup.rotation.x = 0; playerGroup.rotation.z = 0; }
+    }, 300);
+    return;
+}
 
     // Salto normal
     if (isGrounded) {
-        velocityY = CONFIG.JUMP_FORCE; isGrounded = false; player.jumpGraceTimer = 0.08;
+        velocityY = CONFIG.JUMP_FORCE;
+        isGrounded = false;
+        player.jumpGraceTimer = 0.08;
         playerGroup.position.y += 0.05;
         if (window.AudioMgr && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('jump');
     }
@@ -347,13 +377,27 @@ function respawnPlayer() {
 
 function damagePlayer(amount, reasonText) {
     if (player.invulnTimer > 0 || player.hp <= 0) return;
+
     let defense = window.EquipmentMgr ? window.EquipmentMgr.getDefense() : 0;
-let finalDamage = Math.max(1, amount - defense); // Mínimo 1 de daño
-player.hp -= finalDamage;
-    updateHeartsUI(); if (reasonText) showToast(reasonText);
+    let finalDamage = Math.max(1, amount - defense);
+    player.hp -= finalDamage;
+
+    // ✅ FIX B2: invulnerabilidad post-golpe (0.8s estilo BOTW)
+    player.invulnTimer = 0.8;
+
+    updateHeartsUI();
+    if (reasonText) showToast(reasonText);
+
     if (player.hp <= 0) {
-        player.hp = 0; if (playerGroup) playerGroup.visible = true; updateHeartsUI();
-        const gameOverEl = document.getElementById('game-over'); if (gameOverEl) gameOverEl.style.display = 'flex';
+        player.hp = 0;
+        if (playerGroup) playerGroup.visible = true;
+        updateHeartsUI();
+        const gameOverEl = document.getElementById('game-over');
+        if (gameOverEl) gameOverEl.style.display = 'flex';
+    // ✅ NUEVO: El Oráculo aprende de la muerte
+    if (window.OracleBrain) {
+        window.OracleBrain.registerDeath(reasonText || "Causas desconocidas");
+    }
     }
 }
 
@@ -409,8 +453,15 @@ function modifyTerrainUnderPlayer(deltaHeight) {
 /* ============================================================
  * CHUNKS
  * ============================================================ */
+let _lastChunkKey = '';
+
 function updateChunks(playerX, playerZ) {
     if (!worldGroup) return;
+    const newKey = `${Math.floor(playerX / CONFIG.CHUNK_SIZE)},${Math.floor(playerZ / CONFIG.CHUNK_SIZE)}`;
+    if (newKey === _lastChunkKey) return; // ✅ FIX P5: solo si cambia de chunk
+    _lastChunkKey = newKey;
+    // ... resto igual
+
     let pChunkX = Math.floor(playerX / CONFIG.CHUNK_SIZE), pChunkZ = Math.floor(playerZ / CONFIG.CHUNK_SIZE);
     let neededChunks = new Set();
     for (let cx = pChunkX - CONFIG.RENDER_DISTANCE; cx <= pChunkX + CONFIG.RENDER_DISTANCE; cx++) {
@@ -433,44 +484,89 @@ function updateChunks(playerX, playerZ) {
     });
 }
 
+// ✅ PATCH-35: Materiales cacheados (solo se crean 1 vez)
+const cachedChunkMaterials = {};
+function getChunkMaterial(type) {
+    if (cachedChunkMaterials[type]) return cachedChunkMaterials[type];
+    
+    let map = proceduralTextures[type];
+    // ✅ FIX: Añadir flatShading a MeshLambertMaterial (aunque Three.js se queje, da un toque estilizado)
+    let opts = { map: map, transparent: true, opacity: 0 };
+    
+    // En Three.js r128, MeshLambertMaterial ignora flatShading, 
+    // pero podemos simularlo con MeshPhongMaterial para los bloques
+    cachedChunkMaterials[type] = new THREE.MeshPhongMaterial({ 
+        map: map, 
+        transparent: true, 
+        opacity: 0,
+        shininess: 10,
+        flatShading: true
+    });
+    return cachedChunkMaterials[type];
+}
+
 function buildChunkMesh(cx, cz) {
-    const chunkGroup = new THREE.Group(); chunkGroup.userData.fade = 0.0;
-    const baseGeo = new THREE.BoxGeometry(1, 1, 1);
-    const mats = {
-        1: new THREE.MeshLambertMaterial({ map: proceduralTextures[1], transparent: true, opacity: 0 }),
-        2: new THREE.MeshLambertMaterial({ map: proceduralTextures[2], transparent: true, opacity: 0 }),
-        3: new THREE.MeshLambertMaterial({ map: proceduralTextures[3], transparent: true, opacity: 0 }),
-        4: new THREE.MeshLambertMaterial({ map: proceduralTextures[4], transparent: true, opacity: 0 })
-    };
+    const chunkGroup = new THREE.Group(); 
+    chunkGroup.userData.fade = 0.0;
+    const mats = { 1: getChunkMaterial(1), 2: getChunkMaterial(2), 3: getChunkMaterial(3), 4: getChunkMaterial(4) };
+    
     let startX = cx * CONFIG.CHUNK_SIZE, startZ = cz * CONFIG.CHUNK_SIZE;
-    let geometriesByType = { 1: [], 2: [], 3: [], 4: [] };
-    let useMerge = (window.THREE && THREE.BufferGeometryUtils && typeof THREE.BufferGeometryUtils.mergeBufferGeometries === 'function');
+    let positions = { 1: [], 2: [], 3: [], 4: [] };
+    let indices = { 1: [], 2: [], 3: [], 4: [] };
+    let uvs = { 1: [], 2: [], 3: [], 4: [] };
+    let vertexCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+    // Plantilla de un cubo (vértices, uvs, índices)
+    const cubeVerts = [
+        [-0.5, -0.5,  0.5], [ 0.5, -0.5,  0.5], [ 0.5,  0.5,  0.5], [-0.5,  0.5,  0.5], // Frente
+        [ 0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], [-0.5,  0.5, -0.5], [ 0.5,  0.5, -0.5], // Atrás
+        [-0.5,  0.5,  0.5], [ 0.5,  0.5,  0.5], [ 0.5,  0.5, -0.5], [-0.5,  0.5, -0.5], // Arriba
+        [-0.5, -0.5, -0.5], [ 0.5, -0.5, -0.5], [ 0.5, -0.5,  0.5], [-0.5, -0.5,  0.5], // Abajo
+        [ 0.5, -0.5,  0.5], [ 0.5, -0.5, -0.5], [ 0.5,  0.5, -0.5], [ 0.5,  0.5,  0.5], // Derecha
+        [-0.5, -0.5, -0.5], [-0.5, -0.5,  0.5], [-0.5,  0.5,  0.5], [-0.5,  0.5, -0.5]  // Izquierda
+    ];
+    const cubeUvs = [ 0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0 ];
+    const cubeIndices = [ 0,1,2, 0,2,3,  4,5,6, 4,6,7,  8,9,10, 8,10,11,  12,13,14, 12,14,15,  16,17,18, 16,18,19,  20,21,22, 20,22,23 ];
 
     for (let x = 0; x < CONFIG.CHUNK_SIZE; x++) {
         for (let z = 0; z < CONFIG.CHUNK_SIZE; z++) {
             let wx = startX + x, wz = startZ + z;
             let surfaceY = Math.floor(getTerrainHeight(wx, wz));
             let minY = Math.max(0, surfaceY - 2);
+            
             for (let y = minY; y <= surfaceY; y++) {
                 let type = getBlock(wx, y, wz);
+                // ✅ Solo construimos bloques expuestos (los de abajo no se ven)
                 if (type > 0 && isBlockExposed(wx, y, wz)) {
-                    if (useMerge) { let cloneGeo = baseGeo.clone(); cloneGeo.translate(wx, y, wz); geometriesByType[type].push(cloneGeo); }
-                    else { let mesh = new THREE.Mesh(baseGeo, mats[type]); mesh.position.set(wx, y, wz); chunkGroup.add(mesh); }
+                    const offset = vertexCounts[type];
+                    for (let i = 0; i < 24; i++) {
+                        positions[type].push(cubeVerts[i][0] + wx, cubeVerts[i][1] + y, cubeVerts[i][2] + wz);
+                    }
+                    // ✅ FIX: Mapeo de UV correcto para texturas repetidas
+const uvTemplate = [0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0,  0,1, 1,1, 1,0, 0,0];
+for (let i = 0; i < 48; i += 2) {
+    uvs[type].push(uvTemplate[i], uvTemplate[i+1]);
+}
+                    for (let i = 0; i < 36; i++) {
+                        indices[type].push(cubeIndices[i] + offset);
+                    }
+                    vertexCounts[type] += 24;
                 }
             }
         }
     }
-    if (useMerge) {
-        for (let type in geometriesByType) {
-            if (geometriesByType[type].length > 0) {
-                try {
-                    let mergedGeometry = THREE.BufferGeometryUtils.mergeBufferGeometries(geometriesByType[type]);
-                    if (mergedGeometry) chunkGroup.add(new THREE.Mesh(mergedGeometry, mats[type]));
-                } catch (e) { console.error("Error en merge", e); }
-            }
+
+    for (let type in positions) {
+        if (positions[type].length > 0) {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions[type], 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs[type], 2));
+            geo.setIndex(indices[type]);
+            geo.computeVertexNormals();
+            chunkGroup.add(new THREE.Mesh(geo, mats[type]));
         }
     }
-    baseGeo.dispose(); return chunkGroup;
+    return chunkGroup;
 }
 
 function disposeMesh(mesh) {
@@ -775,19 +871,27 @@ function executeMelee() {
     if (player.interactCooldown > 0) return;
     player.interactCooldown = 0.3;
 
-    meleeCombo++;
-    if (meleeCombo > 3) meleeCombo = 1;
+    meleeCombo = (meleeCombo % 3) + 1;
     meleeComboTimer = 1.5;
 
-    if (window.AudioMgr && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('chop'); 
-    
-    // Animación según el combo
+    if (window.AudioMgr && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('chop');
+
     if (meleeCombo === 3) {
-        playerGroup.rotation.y += Math.PI * 2; // Giro completo
+        playerGroup.rotation.y += Math.PI * 2;
         showToast("⚔️ ¡Espadazo giratorio!");
-    } else {
+    } else if (playerGroup.children[0]) {
         playerGroup.children[0].rotation.z = (meleeCombo % 2 === 0 ? -0.6 : 0.6);
-        setTimeout(() => { if (playerGroup.children[0]) playerGroup.children[0].rotation.z = 0; }, 150);
+        setTimeout(() => {
+            if (playerGroup && playerGroup.children[0]) playerGroup.children[0].rotation.z = 0;
+        }, 150);
+    }
+
+    // 🛡️ PARRY primero (reemplaza al golpe normal)
+    if (window.shieldActive && targetEnemy) {
+        showToast("🛡️ ¡PERFECT PARRY!");
+        targetEnemy.hp -= 10;
+        if (window.EnemyAISystem) window.EnemyAISystem.flashEnemyHit(targetEnemy, playerGroup.position, 5.0);
+        return;
     }
 
     let hitEnemy = null, bestDist = 3.5;
@@ -800,46 +904,41 @@ function executeMelee() {
         }
     }
 
-    let dmg = window.EquipmentMgr ? window.EquipmentMgr.getAttackDamage() + (meleeCombo * 2) : 5; 
-    if (window.ProgressionMgr) dmg += (window.ProgressionMgr.stats.strength - 1) * 2; 
-    
+    let dmg = window.EquipmentMgr ? window.EquipmentMgr.getAttackDamage() + (meleeCombo * 2) : 5;
+
     if (hitEnemy) {
         hitEnemy.hp -= dmg;
-        if (window.EnemyAISystem) window.EnemyAISystem.flashEnemyHit(hitEnemy, playerGroup.position, 2.0 + meleeCombo); 
+        if (window.EnemyAISystem) window.EnemyAISystem.flashEnemyHit(hitEnemy, playerGroup.position, 2.0 + meleeCombo);
         showToast(`⚔️ Combo ${meleeCombo}! -${dmg} HP`);
-        
+
         if (hitEnemy.hp <= 0) {
             if (hitEnemy.group) { enemyGroup.remove(hitEnemy.group); disposeMesh(hitEnemy.group); }
             window.enemies3D = window.enemies3D.filter(item => item !== hitEnemy);
             if (window.ProgressionMgr) window.ProgressionMgr.addEnemyXp(hitEnemy.rewardXp || 10);
         }
-      // Si el jugador tiene el escudo activo (nuevo flag) y presiona atacar -> Parry
-if (window.shieldActive && targetEnemy) {
-    // Perfect Parry
-    showToast("🛡️ ¡PERFECT PARRY!");
-    targetEnemy.hp -= 10; // Daño masivo
-    // Aturdir al enemigo
-    if (window.EnemyAISystem) window.EnemyAISystem.flashEnemyHit(targetEnemy, playerGroup.position, 5.0);
-    return;
-}
-      if (window.QuantumBridge && window.flurryRushActive) {
-    const result = window.QuantumBridge.triggerMeasurementCollapse(playerGroup.position);
-    // El resultado puede modificar el daño del Flurry Rush
-    window.flurryRushDamageBonus = result.energyReleased / 100;
-      }
-      if (window.UniversalEngine) {
-    window.UniversalEngine.microAgents.forEach(agent => {
-        // ✅ FIX: Cálculo manual de distancia para objetos planos
-        const dx = agent.position.x - playerGroup.position.x;
-        const dz = agent.position.z - playerGroup.position.z;
-        const dist = Math.sqrt(dx*dx + dz*dz); 
+    }
 
-        if (dist < 5.0) { 
-            agent.velocity.x += dx * 5;
-            agent.velocity.z += dz * 5;
-        }
-    });
+    // ⚛️ Flurry Rush + empuje universal (independiente del hit)
+   // En executeMelee, reemplaza el bloque flurry por:
+if (window.QuantumBridge && window.flurryRushActive && !window._flurryCollapseDone) {
+    window._flurryCollapseDone = true;
+    const result = window.QuantumBridge.triggerMeasurementCollapse(playerGroup.position);
+    window.flurryRushDamageBonus = result.energyReleased / 100;
 }
+// Y al final de triggerJump cuando activas flurry, resetea:
+// window._flurryCollapseDone = false;
+    if (window.UniversalEngine) {
+        const agents = window.UniversalEngine.microAgents;
+        for (let i = 0; i < agents.length; i++) {
+            const a = agents[i];
+            const dx = a.position.x - playerGroup.position.x;
+            const dz = a.position.z - playerGroup.position.z;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < 5.0 && dist > 0.01) {
+                a.velocity.x += (dx / dist) * 5;
+                a.velocity.z += (dz / dist) * 5;
+            }
+        }
     }
 }
 
@@ -857,29 +956,28 @@ function toggleTorch() {
  * ============================================================ */
 function toggleTarget() {
     if (isGamePaused()) return;
-    
+
     if (targetEnemy) {
         targetEnemy = null;
-        if (window.playerShieldMesh) window.playerShieldMesh.visible = false; // Bajar escudo
+        if (window.playerShieldMesh) window.playerShieldMesh.visible = false;
         showToast("🎯 Objetivo liberado.");
         return;
     }
 
-    let closestDist = 40.0; 
+    let closestDist = 22.0;   // ✅ FIX GD3: 22 en vez de 40
     let closestEnemy = null;
-
     if (window.enemies3D) {
-        window.enemies3D.forEach(enemy => {
-            if (!enemy.group || enemy.hp <= 0) return;
-            // ✅ Uso correcto de distanceTo porque enemy.group.position SÍ es un Vector3
-            const dist = playerGroup.position.distanceTo(enemy.group.position);
-            if (dist < closestDist) { closestDist = dist; closestEnemy = enemy; }
-        });
+        for (let i = 0; i < window.enemies3D.length; i++) {
+            const e = window.enemies3D[i];
+            if (!e.group || e.hp <= 0) continue;
+            const d = playerGroup.position.distanceTo(e.group.position);
+            if (d < closestDist) { closestDist = d; closestEnemy = e; }
+        }
     }
 
     if (closestEnemy) {
         targetEnemy = closestEnemy;
-        if (window.playerShieldMesh) window.playerShieldMesh.visible = true; // Subir escudo
+        if (window.playerShieldMesh) window.playerShieldMesh.visible = true;
         showToast(`🎯 Fijado: ${closestEnemy.name}`);
         if (window.AudioMgr && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('ui_click');
     } else {
@@ -1064,6 +1162,16 @@ function init3D() {
         initAndroidControls(); initTouchCameraLook();
     } else { initKeyboardControls(); }
     window.addEventListener('resize', onWindowResize);
+// ✅ FIX S9: exponer grupos al window para el Oráculo y debug
+window.playerGroup = playerGroup;
+window.worldGroup = worldGroup;
+window.enemyGroup = enemyGroup;
+window.portalGroup = portalGroup;
+window.resourceGroup = resourceGroup;
+window.treeGroup = treeGroup;
+window.scene = scene;
+window.camera = camera;
+window.renderer = renderer;
 }
 
 function createPlayerCharacter() {
@@ -1180,6 +1288,8 @@ function changeLayer(layerKey) {
     currentLayer = layerKey; activeGravityCoreId = null;
     activeChunks.forEach((mesh) => { worldGroup.remove(mesh); disposeMesh(mesh); });
     activeChunks.clear();
+    _lastChunkKey = ''; // Resetear caché de chunks
+    
     if (window.AudioMgr) window.AudioMgr.startMusic(layerKey);
     if (window.WorldLifeMgr) safeCall('WorldLifeClear', () => window.WorldLifeMgr.clearAll());
 
@@ -1192,7 +1302,38 @@ function changeLayer(layerKey) {
     if (playerGroup) {
         playerGroup.position.y = getTerrainHeight(playerGroup.position.x, playerGroup.position.z) + 2.0;
         velocityY = 0; isGrounded = true; player.jumpGraceTimer = 0;
-        updateChunks(playerGroup.position.x, playerGroup.position.z);
+        
+        // ✅ PATCH-36: Generar chunks progresivamente para no congelar el juego
+        let pChunkX = Math.floor(playerGroup.position.x / CONFIG.CHUNK_SIZE);
+        let pChunkZ = Math.floor(playerGroup.position.z / CONFIG.CHUNK_SIZE);
+        let chunksToBuild = [];
+        for (let cx = pChunkX - CONFIG.RENDER_DISTANCE; cx <= pChunkX + CONFIG.RENDER_DISTANCE; cx++) {
+            for (let cz = pChunkZ - CONFIG.RENDER_DISTANCE; cz <= pChunkZ + CONFIG.RENDER_DISTANCE; cz++) {
+                chunksToBuild.push({cx, cz});
+            }
+        }
+        
+        let index = 0;
+        function buildNextChunk(deadline) {
+            while (index < chunksToBuild.length && (deadline.timeRemaining() > 2 || deadline.didTimeout)) {
+                const {cx, cz} = chunksToBuild[index];
+                let key = `${cx},${cz}`;
+                if (!activeChunks.has(key)) {
+                    let chunkMesh = buildChunkMesh(cx, cz); 
+                    worldGroup.add(chunkMesh); 
+                    activeChunks.set(key, chunkMesh);
+                }
+                index++;
+            }
+            if (index < chunksToBuild.length) {
+                requestIdleCallback(buildNextChunk);
+            } else {
+                _lastChunkKey = `${pChunkX},${pChunkZ}`;
+            }
+        }
+        if (window.requestIdleCallback) requestIdleCallback(buildNextChunk);
+        else updateChunks(playerGroup.position.x, playerGroup.position.z); // Fallback
+
         if (window.WorldLifeMgr) safeCall('WorldLifeLayerUpdate', () => window.WorldLifeMgr.update(0, playerGroup.position, currentLayer, getTerrainHeight));
     }
 
@@ -1227,11 +1368,17 @@ function initMapCanvases() {
 
 function renderMaps(includeLargeMap = false) {
     const layerData = (typeof HYRULE_TOTK_MAP !== 'undefined' && HYRULE_TOTK_MAP[currentLayer]) ? HYRULE_TOTK_MAP[currentLayer] : null;
+    const sk = window.SkillProgression;
+    const isSatellite = sk ? sk.skills.satelliteMap : false;
 
+    // --- MINIMAPA ---
     if (hudMiniMapCtx && hudMiniMapCanvas) {
         hudMiniMapCanvas.width = 90; hudMiniMapCanvas.height = 90;
         let w = 90, h = 90;
-        hudMiniMapCtx.fillStyle = layerData ? layerData.bg : '#0d1117'; hudMiniMapCtx.fillRect(0, 0, w, h);
+        hudMiniMapCtx.fillStyle = layerData ? layerData.bg : '#0d1117'; 
+        hudMiniMapCtx.fillRect(0, 0, w, h);
+
+        // Dibujar regiones
         if (layerData && Array.isArray(layerData.regions)) {
             layerData.regions.forEach(reg => {
                 hudMiniMapCtx.fillStyle = reg.color; hudMiniMapCtx.globalAlpha = 0.4;
@@ -1239,8 +1386,32 @@ function renderMaps(includeLargeMap = false) {
             });
             hudMiniMapCtx.globalAlpha = 1.0;
         }
+
+        // Dibujar Atalayas
         if (window.TotkMgr && typeof window.TotkMgr.drawOnMaps === 'function') safeCall('DrawMiniMapTotk', () => window.TotkMgr.drawOnMaps(hudMiniMapCtx, w, h, currentLayer, worldToMapRatio, false));
-        if (window.WorldLifeMgr && typeof window.WorldLifeMgr.drawOnMaps === 'function') safeCall('DrawMiniMapLife', () => window.WorldLifeMgr.drawOnMaps(hudMiniMapCtx, w, h, currentLayer, worldToMapRatio, false));
+        
+        // ✅ NUEVO: Niebla de Guerra en Minimapa
+        if (!isSatellite && sk && layerData && layerData.atalayas) {
+            hudMiniMapCtx.fillStyle = 'rgba(10, 14, 20, 0.85)'; // Oscurecer
+            hudMiniMapCtx.fillRect(0, 0, w, h);
+            hudMiniMapCtx.globalCompositeOperation = 'destination-out'; // Hacer agujeros
+            
+            layerData.atalayas.forEach(at => {
+                if (sk.unlockedTowers.has(at.id)) {
+                    const pt = worldToMapRatio(at.x, at.z);
+                    const px = pt.rx * w, py = pt.ry * h;
+                    const radius = 15; // Radio de visión
+                    const grad = hudMiniMapCtx.createRadialGradient(px, py, 0, px, py, radius);
+                    grad.addColorStop(0, 'rgba(0,0,0,1)');
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    hudMiniMapCtx.fillStyle = grad;
+                    hudMiniMapCtx.beginPath(); hudMiniMapCtx.arc(px, py, radius, 0, Math.PI * 2); hudMiniMapCtx.fill();
+                }
+            });
+            hudMiniMapCtx.globalCompositeOperation = 'source-over'; // Restaurar
+        }
+
+        // Jugador
         if (playerGroup) {
             let pRatio = worldToMapRatio(playerGroup.position.x, playerGroup.position.z);
             hudMiniMapCtx.fillStyle = currentLayer === 'depths' ? '#a855f7' : '#ff3344';
@@ -1251,11 +1422,14 @@ function renderMaps(includeLargeMap = false) {
         }
     }
 
+    // --- MAPA GRANDE ---
     if (mapCtx && mapCanvas && (isMapOpen || includeLargeMap)) {
         mapCanvas.width = mapCanvas.parentElement.clientWidth || 320; mapCanvas.height = mapCanvas.parentElement.clientHeight || 240;
         let mw = mapCanvas.width, mh = mapCanvas.height;
         mapCtx.fillStyle = layerData ? layerData.bg : '#080c10'; mapCtx.fillRect(0, 0, mw, mh);
         mapCtx.strokeStyle = 'rgba(212, 175, 55, 0.4)'; mapCtx.lineWidth = 1.5; mapCtx.strokeRect(10, 10, mw - 20, mh - 20);
+        
+        // Regiones y Estructuras
         if (layerData && Array.isArray(layerData.regions)) {
             layerData.regions.forEach(reg => {
                 const cx = reg.rx * mw, cy = reg.ry * mh, rad = Math.max(12, reg.r * 0.25);
@@ -1269,6 +1443,30 @@ function renderMaps(includeLargeMap = false) {
         }
         if (window.TotkMgr && typeof window.TotkMgr.drawOnMaps === 'function') safeCall('DrawBigMapTotk', () => window.TotkMgr.drawOnMaps(mapCtx, mw, mh, currentLayer, worldToMapRatio, true));
         if (window.WorldLifeMgr && typeof window.WorldLifeMgr.drawOnMaps === 'function') safeCall('DrawBigMapLife', () => window.WorldLifeMgr.drawOnMaps(mapCtx, mw, mh, currentLayer, worldToMapRatio, true));
+
+        // ✅ NUEVO: Niebla de Guerra en Mapa Grande
+        if (!isSatellite && sk && layerData && layerData.atalayas) {
+            mapCtx.fillStyle = 'rgba(10, 14, 20, 0.92)'; // Muy oscuro
+            mapCtx.fillRect(0, 0, mw, mh);
+            mapCtx.globalCompositeOperation = 'destination-out';
+            
+            layerData.atalayas.forEach(at => {
+                if (sk.unlockedTowers.has(at.id)) {
+                    const pt = worldToMapRatio(at.x, at.z);
+                    const px = pt.rx * mw, py = pt.ry * mh;
+                    const radius = 60; // Radio de visión más grande
+                    const grad = mapCtx.createRadialGradient(px, py, 0, px, py, radius);
+                    grad.addColorStop(0, 'rgba(0,0,0,1)');
+                    grad.addColorStop(0.7, 'rgba(0,0,0,0.8)');
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    mapCtx.fillStyle = grad;
+                    mapCtx.beginPath(); mapCtx.arc(px, py, radius, 0, Math.PI * 2); mapCtx.fill();
+                }
+            });
+            mapCtx.globalCompositeOperation = 'source-over';
+        }
+
+        // Jugador
         if (playerGroup) {
             let pRatio = worldToMapRatio(playerGroup.position.x, playerGroup.position.z);
             const px = pRatio.rx * mw, py = pRatio.ry * mh;
@@ -1293,18 +1491,21 @@ function toggleMap() {
  * LOOP PRINCIPAL (UPDATE)
  * ============================================================ */
 function update(dt) {
-    if (isGamePaused() || !playerGroup) return;
-// ⏳ Control de Tiempo para Flurry Rush
-let timeScale = 1.0;
-if (window.flurryRushActive) {
-    timeScale = 0.2; // Ralentiza el tiempo al 20%
-    dt *= timeScale;
-    window.flurryRushTimer -= 0.016; // Timer real, no el escalado
-    if (window.flurryRushTimer <= 0) {
-        window.flurryRushActive = false;
-        showToast("⏳ Tiempo normalizado.");
+    // ✅ FIX B4: dt real para el timer de Flurry (protegido)
+    const realDt = dt;
+    let timeScale = 1.0;
+    if (window.flurryRushActive) {
+        timeScale = 0.2;
+        dt *= timeScale;
+        window.flurryRushTimer -= realDt;
+        if (window.flurryRushTimer <= 0) {
+            window.flurryRushActive = false;
+            showToast("⏳ Tiempo normalizado.");
+        }
     }
-}
+
+    if (isGamePaused() || !playerGroup) return;
+
     if (horizonGroup && playerGroup) {
         horizonGroup.position.x = playerGroup.position.x; horizonGroup.position.z = playerGroup.position.z;
         horizonGroup.visible = (currentLayer === 'surface');
@@ -1321,7 +1522,10 @@ if (window.flurryRushActive) {
     if (window.ClimateMgr) safeCall('ClimateUpdate', () => window.ClimateMgr.update(dt, playerGroup.position, scene, dirLight));
     
     if (window.ClockMgr) safeCall('WorldClockUpdate', () => window.ClockMgr.update(dt, playerGroup));
-
+// ✅ NUEVO: Actualizar el Universo Vivo y el Oráculo
+    if (window.ZoneEvolution) safeCall('ZoneEvolution', () => window.ZoneEvolution.update(dt));
+    if (window.CelestialCoupling) safeCall('CelestialCoupling', () => window.CelestialCoupling.update(dt));
+  
     updatePortals(dt); updateResourceNodes(dt); updateTrees(dt);
     if (window.TotkChestMgr) safeCall('TotkChestUpdate', () => window.TotkChestMgr.update(playerGroup.position));
 
@@ -1374,7 +1578,9 @@ if (window.flurryRushActive) {
     if (window.WaterMgr && playerGroup) safeCall('WaterUpdate', () => window.WaterMgr.update(dt, playerGroup.position));
     if (window.SeasonMgr) safeCall('SeasonUpdate', () => window.SeasonMgr.update(dt));
     if (window.AtmosBridge && playerGroup) safeCall('AtmosUpdate', () => window.AtmosBridge.update(dt, playerGroup.position));
-
+// ✅ FASE 0: Universo Vivo (tick de zonas)
+if (window.QuantumField) safeCall('QuantumField', () => window.QuantumField.update(dt));
+  
     let groundY = getTerrainHeight(playerGroup.position.x, playerGroup.position.z) + 1.8;
     if (player.jumpGraceTimer > 0 || playerGroup.position.y > groundY + 0.02 || !isGrounded) {
         isGrounded = false; velocityY = Math.max(CONFIG.MAX_FALL_SPEED, velocityY + CONFIG.GRAVITY * dt);
@@ -1468,9 +1674,31 @@ if (isAiming) {
     camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1, playerGroup.position.z);
     camera.fov = THREE.MathUtils.lerp(camera.fov, 60, 8 * dt);
 }
-camera.updateProjectionMatrix();
-}
-
+      // ✅ PATCH: El Oráculo susurra consejos basados en su memoria y el Lore
+    if (window.AIAgent && window.OracleLore && !isGamePaused()) {
+        window.AIAgent._whisperTimer = (window.AIAgent._whisperTimer || 0) + dt;
+        
+        if (window.AIAgent._whisperTimer >= (window.AIAgent._whisperInterval || 45)) {
+            window.AIAgent._whisperTimer = 0;
+            window.AIAgent._whisperInterval = 45 + Math.random() * 30;
+            
+            let spoke = false;
+            if (window.OracleBrain) {
+                const warning = window.OracleBrain.getWarning();
+                if (warning && Math.random() > 0.4) { 
+                    window.AIAgent.showWhisper(warning);
+                    spoke = true;
+                }
+            }
+            if (!spoke) {
+                const lore = window.OracleLore.getRandomWhisper();
+                window.AIAgent.showWhisper(lore);
+            }
+        }
+    }
+    
+    camera.updateProjectionMatrix();
+} // 👈 ESTA LLAVE CIERRA update(dt). Asegúrate de que esté justo antes de animate()
 /* ============================================================
  * ANIMATE
  * ============================================================ */
@@ -1508,3 +1736,9 @@ function animate() {
         fpsAccumulator = 0; fpsFrames = 0;
     }
 }
+
+// ✅ FIX CRÍTICO: La función de arranque debe estar en el ámbito GLOBAL
+window.startGameFromBoot = function() {
+    console.log("🚀 [game.js] Señal recibida desde el Oráculo. Despertando Hyrule.");
+    bootGame();
+};

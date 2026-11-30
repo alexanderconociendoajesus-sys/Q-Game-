@@ -178,9 +178,15 @@ class EnemyAIAndLevelSystem {
 
             enemy.group.rotation.y = Math.atan2(this._tempDir.x, this._tempDir.z);
         } else if (distanceToPlayer <= 1.35 && enemy.attackCooldown <= 0) {
-            enemy.attackCooldown = enemy.isStalker ? 1.0 : 1.4;
-            if (typeof onPlayerHit === 'function') onPlayerHit(enemy);
-        }
+    enemy.attackCooldown = enemy.isStalker ? 1.0 : 1.4;
+    // ✅ NUEVO GD2: exponer estado de ataque para Perfect Dodge
+    enemy.isAttacking = true;
+    enemy.attackStartTime = performance.now();
+    if (typeof onPlayerHit === 'function') onPlayerHit(enemy);
+    // Ventana de 0.3s para el Perfect Dodge
+    const thisEnemy = enemy;
+    setTimeout(() => { if (thisEnemy) thisEnemy.isAttacking = false; }, 300);
+}
     }
 }
 window.EnemyAISystem = new EnemyAIAndLevelSystem();

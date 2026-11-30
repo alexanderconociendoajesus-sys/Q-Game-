@@ -49,24 +49,22 @@ class AtmosphericPhysics {
 }
 
     applyToClimate() {
-        if (!window.ClimateMgr) return;
+    if (!window.ClimateMgr) return;
 
-        // Si la temperatura baja de 0, es nieve
-        if (this.temperature < 0) {
-            window.ClimateMgr.currentWeather = 'snow';
-        } 
-        // Si la humedad es muy alta, es lluvia
-        else if (this.humidity > 0.7 && this.temperature > 10) {
-            window.ClimateMgr.currentWeather = 'rain';
-        }
-        // Si no, está despejado
-        else {
-            window.ClimateMgr.currentWeather = 'clear';
-        }
+    // ✅ FIX S2: si AtmosPhysics controla el clima, desactivar cycleWeather
+    window.ClimateMgr._atmosControlled = true;
 
-        window.ClimateMgr.setTargetVisuals();
-        window.ClimateMgr.updateWeatherUI();
+    if (this.temperature < 0) {
+        window.ClimateMgr.currentWeather = 'snow';
+    } else if (this.humidity > 0.7 && this.temperature > 10) {
+        window.ClimateMgr.currentWeather = 'rain';
+    } else {
+        window.ClimateMgr.currentWeather = 'clear';
     }
+
+    window.ClimateMgr.setTargetVisuals();
+    window.ClimateMgr.updateWeatherUI();
+}
 
     /**
      * Esta función será llamada por el UniversalSimulator

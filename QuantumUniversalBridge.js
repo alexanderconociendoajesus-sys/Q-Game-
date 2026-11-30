@@ -1,6 +1,6 @@
 /**
  * QuantumUniversalBridge.js - Puente Cuántico-Universal Blindado
- * v1.3 - Corregido error de sintaxis (Sprint 17)
+ * v1.4 - Integración Fase 0 (Shockwaves registradas)
  */
 
 class QuantumUniversalBridge {
@@ -25,11 +25,21 @@ class QuantumUniversalBridge {
             }
 
             if (this.pendingShockwave) {
-                this.processShockwave();
+                this.processShockwave(dt);
             }
         } catch (error) {
             console.warn("⚠️ [QuantumBridge] Error controlado:", error);
         }
+    }
+
+    registerShockwave(shockwave) {
+        this.pendingShockwave = {
+            origin: { ...shockwave.origin },
+            energy: shockwave.energy,
+            radius: 0,
+            maxRadius: shockwave.maxRadius || 200,
+            attractor: shockwave.attractor || false
+        };
     }
 
     applyQuantumToLocalUniverse(playerPos) {
@@ -66,7 +76,8 @@ class QuantumUniversalBridge {
                 origin: { ...observerPosition },
                 energy: shockwaveEnergy,
                 radius: 0.0,
-                maxRadius: 25.0
+                maxRadius: 25.0,
+                attractor: false
             };
 
             return {
@@ -79,9 +90,9 @@ class QuantumUniversalBridge {
         }
     }
 
-    processShockwave() {
+    processShockwave(dt = 0.016) {
         let sw = this.pendingShockwave;
-        sw.radius += 15.0 * 0.016;
+        sw.radius += 15.0 * dt;
 
         if (sw.radius >= sw.maxRadius) { this.pendingShockwave = null; return; }
 
@@ -123,10 +134,9 @@ class QuantumUniversalBridge {
                 }
             }
         }
-    } // 👈 Cierra processShockwave
-} // 👈 Cierra la clase
+    }
+}
 
-// Inicialización Segura (FUERA de la clase)
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
         if (window.QuantumEngine && window.UniversalEngine) {

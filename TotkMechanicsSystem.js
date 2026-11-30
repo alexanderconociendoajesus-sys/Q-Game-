@@ -17,11 +17,61 @@ class TotkMechanicsSystem {
         ];
         this.lightOrbs = 0;
         this.unlockedTowers = new Set();
+    this._registerSaveProvider();
+}
+
+_registerSaveProvider() {
+    if (!window.SaveManager) return;
+    window.SaveManager.registerProvider('totkMechanics', {
+        getData: () => ({
+            lightOrbs: this.lightOrbs,
+            unlockedTowers: Array.from(this.unlockedTowers),
+            completedShrines: this.shrines
+                .filter(s => s.completed)
+                .map(s => s.id)
+        }),
+        setData: (data) => {
+            if (!data) return;
+            this.lightOrbs = data.lightOrbs || 0;
+            this.unlockedTowers = new Set(data.unlockedTowers || []);
+            const completed = new Set(data.completedShrines || []);
+            this.shrines.forEach(s => { s.completed = completed.has(s.id); });
+            // Refrescar HUD
+            const countEl = document.getElementById('totk-orbs-count');
+            if (countEl) countEl.textContent = this.lightOrbs;
+        }
+    });
+
     }
 
     init(scene) {
         if (scene) this.scene = scene;
         this.createTotkHudWidgets();
+        this._registerSaveProvider();
+}
+
+_registerSaveProvider() {
+    if (!window.SaveManager) return;
+    window.SaveManager.registerProvider('totkMechanics', {
+        getData: () => ({
+            lightOrbs: this.lightOrbs,
+            unlockedTowers: Array.from(this.unlockedTowers),
+            completedShrines: this.shrines
+                .filter(s => s.completed)
+                .map(s => s.id)
+        }),
+        setData: (data) => {
+            if (!data) return;
+            this.lightOrbs = data.lightOrbs || 0;
+            this.unlockedTowers = new Set(data.unlockedTowers || []);
+            const completed = new Set(data.completedShrines || []);
+            this.shrines.forEach(s => { s.completed = completed.has(s.id); });
+            // Refrescar HUD
+            const countEl = document.getElementById('totk-orbs-count');
+            if (countEl) countEl.textContent = this.lightOrbs;
+        }
+    });
+
     }
 
     isModalOpen() {
@@ -140,23 +190,31 @@ class TotkMechanicsSystem {
         if (!playerPos) return false;
 
         if (typeof HYRULE_TOTK_MAP !== 'undefined' && HYRULE_TOTK_MAP.surface && HYRULE_TOTK_MAP.surface.atalayas) {
-            for (let at of HYRULE_TOTK_MAP.surface.atalayas) {
-                let dx = playerPos.x - at.x;
-                let dz = playerPos.z - at.z;
-                if (dx * dx + dz * dz < 20) {
-                    if (!this.unlockedTowers.has(at.id)) {
-                        this.unlockedTowers.add(at.id);
-                        if (typeof showToast === 'function') showToast(`🗼 ¡${at.name} activada! Despegando hacia el cielo...`);
-                    } else {
-                        if (typeof showToast === 'function') showToast(`🚀 ¡Catapulta de ${at.name} activada hacia el cielo!`);
+    for (let at of HYRULE_TOTK_MAP.surface.atalayas) {
+        let dx = playerPos.x - at.x;
+        let dz = playerPos.z - at.z;
+        if (dx * dx + dz * dz < 25) { // Un poco más de rango
+            
+            // ✅ NUEVO: Usar el Sistema de Progresión
+            if (window.SkillProgression) {
+                const wasUnlocked = window.SkillProgression.unlockTower(at.id, at.name);
+                if (wasUnlocked) {
+                    if (typeof window.AudioMgr !== 'undefined' && window.AudioMgr.isUnlocked) window.AudioMgr.playSFX('portal');
+                    
+                    // Efecto de teletransporte al cielo y planeo
+                    if (typeof playerGroup !== 'undefined') {
+                        playerGroup.position.y += 60; // Lanzar al jugador hacia arriba
+                        if (typeof velocityY !== 'undefined') velocityY = 5.0;
+                        if (typeof isGrounded !== 'undefined') isGrounded = false;
                     }
-                    if (typeof changeLayer === 'function') {
-                        changeLayer('sky');
-                    }
-                    return true;
+                } else {
+                    if (typeof showToast === 'function') showToast(`🗼 ${at.name} ya está activa.`);
                 }
             }
+            return true;
         }
+    }
+}
 
         for (let shr of this.shrines) {
             let dx = playerPos.x - shr.x;

@@ -5,14 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Zelda: Cosmic Portals Play Store Edition</title>
     <link rel="stylesheet" href="style.css">
+    <!-- LIBRERÍAS EXTERNAS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 </head>
 <body>
-  <div id="crosshair"></div>
+    
+    <!-- PANTALLA DE CARGA -->
+    <div id="loading-screen" style="position:fixed; inset:0; background:#0d1117; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#8AD3CC; font-family:'Cinzel', serif;">
+        <h1 style="font-size:24px; text-shadow:0 0 10px #8AD3CC; margin-bottom:20px;">EL ORÁCULO ESTÁ DESPERTANDO...</h1>
+        <div style="width:300px; height:4px; background:rgba(138,211,204,0.2); border-radius:2px; overflow:hidden; margin-bottom:10px;">
+            <div id="loading-bar" style="width:0%; height:100%; background:#8AD3CC; transition: width 0.3s ease;"></div>
+        </div>
+        <div id="loading-text" style="font-size:12px; color:#8b949e; font-family:'Rajdhani', sans-serif;">Conectando con el Universo...</div>
+    </div>
+
+    <div id="crosshair"></div>
 
     <!-- ============================================================
-         HUD SUPERIOR IZQUIERDO (Corazones, Estamina, Rupias)
+         HUD SUPERIOR IZQUIERDO
          ============================================================ -->
     <div id="hud-top">
         <div class="hud-group-left">
@@ -28,7 +39,7 @@
     </div>
 
     <!-- ============================================================
-         HUD SUPERIOR DERECHO (Botones de Acción y Capas)
+         HUD SUPERIOR DERECHO
          ============================================================ -->
     <div class="hud-btn-container">
         <div class="layer-btns" style="margin-right: 5px;">
@@ -44,26 +55,31 @@
     <div id="hud-minimap-container" onclick="toggleMap()" title="Abrir Mapa Geográfico">
         <canvas id="hudMiniMapCanvas"></canvas>
     </div>
+  <div id="hud-progression" style="position:fixed; bottom:10px; left:10px; background:rgba(13,17,23,0.85); border:1px solid #d4af37; border-radius:6px; padding:6px; color:#fff; font-family:monospace; font-size:12px; z-index:30;">
+    <div>🗼 Atalayas: <span id="tower-count">0/15</span></div>
+    <div>⛩️ Orbes: <span id="orb-count">0</span></div>
+    <div>⚛️ Habilidades: <span id="skill-count">0</span></div>
+</div>
 
     <!-- Telemetría y Notificaciones -->
     <div id="hud-stats">FPS: <span id="fps">60</span> | Chunks: <span id="chunk-count">0</span></div>
     <div id="toast">Cargando Motor Físico Extremo...</div>
 
     <!-- ============================================================
-         CONTROLES TÁCTILES (Móvil)
+         CONTROLES TÁCTILES
          ============================================================ -->
     <div id="touch-controls" class="hidden">
-      <div id="btn-target" ontouchstart="event.preventDefault(); toggleTarget();">🎯</div>
+        <div id="btn-target" ontouchstart="event.preventDefault(); toggleTarget();">🎯</div>
         <div id="joystick-base"><div id="joystick-stick"></div></div>
         <div class="touch-btn-group">
-    <button class="action-btn" id="btn-jump">⬆️</button>
-    <button class="action-btn" id="btn-attack">🏹</button>
-    <button class="action-btn" id="btn-sword">⚔️</button> <!-- NUEVO: Espada -->
-    <button class="action-btn" id="btn-portal">🌀</button>
-    <button class="action-btn" id="btn-action">⚛️</button>
-       <button class="action-btn" id="btn-quantum" style="background: rgba(168, 85, 247, 0.5); border-color: #a855f7; color: #fff; font-size: 24px;">B</button>
-          <button class="action-btn sprint-btn" id="btn-sprint">⚡</button>
-</div>
+            <button class="action-btn" id="btn-jump">⬆️</button>
+            <button class="action-btn" id="btn-attack">🏹</button>
+            <button class="action-btn" id="btn-sword">⚔️</button>
+            <button class="action-btn" id="btn-portal">🌀</button>
+            <button class="action-btn" id="btn-action">⚛️</button>
+            <button class="action-btn" id="btn-quantum" style="background: rgba(168, 85, 247, 0.5); border-color: #a855f7; color: #fff; font-size: 24px;">B</button>
+            <button class="action-btn sprint-btn" id="btn-sprint">⚡</button>
+        </div>
     </div>
 
     <!-- Pantalla de Muerte -->
@@ -77,25 +93,21 @@
          ============================================================ -->
     <div id="map-modal" class="hidden">
         <div class="menu-pausa-container">
-            <!-- Barra de Pestañas -->
             <div id="map-ui-bar">
                 <div style="display:flex; gap:4px; flex-wrap:wrap;">
-    <button class="tab-btn active" onclick="switchTab('adventure', this)">🗡️ Aventura</button>
-    <button class="tab-btn" onclick="switchTab('map', this)">🗺️ Mapa</button>
-    <button class="tab-btn" onclick="switchTab('equipment', this)">⚔️ Equipo</button>
-    <button class="tab-btn" onclick="switchTab('chemistry', this)">🧪 Laboratorio</button> <!-- 👈 AÑADIR AQUÍ -->
-    <button class="tab-btn" onclick="switchTab('compendium', this)">📖 Compendio</button>
-    <button class="tab-btn" onclick="switchTab('guide', this)">📜 Guía</button>
-    <button class="tab-btn" onclick="switchTab('system', this)">⚙️ Sistema</button>
-</div>
+                    <button class="tab-btn active" onclick="switchTab('adventure', this)">🗡️ Aventura</button>
+                    <button class="tab-btn" onclick="switchTab('map', this)">🗺️ Mapa</button>
+                    <button class="tab-btn" onclick="switchTab('equipment', this)">⚔️ Equipo</button>
+                    <button class="tab-btn" onclick="switchTab('chemistry', this)">🧪 Laboratorio</button>
+                    <button class="tab-btn" onclick="switchTab('compendium', this)">📖 Compendio</button>
+                    <button class="tab-btn" onclick="switchTab('guide', this)">📜 Guía</button>
+                    <button class="tab-btn" onclick="switchTab('system', this)">⚙️ Sistema</button>
+                </div>
                 <button onclick="toggleMap()" style="background:none; border:none; color:#d4af37; font-size:16px; cursor:pointer; font-weight:bold;">✖</button>
             </div>
 
-            <!-- Cuerpo del Menú -->
             <div class="menu-body">
-                
                 <div id="tab-adventure" class="menu-tab-content active">
-                <!-- 1. Pestaña Aventura -->
                     <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">ESTADO DE LA AVENTURA</h3>
                     <div style="display:flex; flex-direction:column; gap:6px;">
                         <div style="background:rgba(22,27,34,0.8); border:1px solid #d4af37; border-radius:6px; padding:8px; display:flex; justify-content:space-between; align-items:center;">
@@ -109,24 +121,22 @@
                                 <button class="hud-btn" onclick="spendStatPoint('vitality')">+ Subir</button>
                             </div>
                             <div style="background:rgba(22,27,34,0.8); border:1px solid #fb923c; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-                                <div style="font-size:10px; color:#fff;"><strong>⚔️ Fuerza (Nv.<span id="stat-str-lvl">1</span>)</strong><br><span style="font-size:8px; color:#8b949e;">Aumenta daño de flecha (+1 Daño)</span></div>
+                                <div style="font-size:10px; color:#fff;"><strong>⚔️ Fuerza (Nv.<span id="stat-str-lvl">1</span>)</strong><br><span style="font-size:8px; color:#8b949e;">Aumenta daño (+1 Daño)</span></div>
                                 <button class="hud-btn" onclick="spendStatPoint('strength')">+ Subir</button>
                             </div>
                             <div style="background:rgba(22,27,34,0.8); border:1px solid #38bdf8; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-                                <div style="font-size:10px; color:#fff;"><strong>⚡ Agilidad (Nv.<span id="stat-agi-lvl">1</span>)</strong><br><span style="font-size:8px; color:#8b949e;">Aumenta velocidad de desplazamiento</span></div>
+                                <div style="font-size:10px; color:#fff;"><strong>⚡ Agilidad (Nv.<span id="stat-agi-lvl">1</span>)</strong><br><span style="font-size:8px; color:#8b949e;">Aumenta velocidad</span></div>
                                 <button class="hud-btn" onclick="spendStatPoint('agility')">+ Subir</button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. Pestaña Mapa -->
                 <div id="tab-map" class="menu-tab-content">
-                    <div style="font-size:10px; color:#d4af37; font-family:'Cinzel',serif; margin-bottom:4px;">MAPA DE CAPAS & CUERPOS CELESTES:</div>
+                    <div style="font-size:10px; color:#d4af37; font-family:'Cinzel',serif; margin-bottom:4px;">MAPA DE CAPAS:</div>
                     <div id="map-container"><canvas id="mapCanvas"></canvas></div>
                 </div>
 
-                <!-- 3. Pestaña Equipo -->
                 <div id="tab-equipment" class="menu-tab-content">
                     <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">ELEMENTOS & MINERALES</h3>
                     <div class="inventory-grid">
@@ -144,77 +154,71 @@
                     <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:12px 0 6px 0; font-size:11px;">MESA DE CRAFTEO</h3>
                     <div style="display:flex; flex-direction:column; gap:6px;">
                         <div style="background:rgba(22,27,34,0.8); border:1px solid #d4af37; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-                            <div style="font-size:10px; color:#fff;"><strong>🌀 Portal Portátil</strong><br><span style="font-size:8px; color:#8b949e;">1 Oro [Au] + 2 Hierro [Fe]</span></div>
+                            <div style="font-size:10px; color:#fff;"><strong>🌀 Portal Portátil</strong><br><span style="font-size:8px; color:#8b949e;">1 Oro + 2 Hierro</span></div>
                             <button class="hud-btn" onclick="craftItem('portal_device')">Fabricar</button>
                         </div>
                         <div style="background:rgba(22,27,34,0.8); border:1px solid #00ffcc; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-                            <div style="font-size:10px; color:#fff;"><strong>☢️ Núcleo Antimateria</strong><br><span style="font-size:8px; color:#8b949e;">1 Uranio [U] + 2 Cobre [Cu] → +1 Oro</span></div>
+                            <div style="font-size:10px; color:#fff;"><strong>☢️ Núcleo Antimateria</strong><br><span style="font-size:8px; color:#8b949e;">1 Uranio + 2 Cobre → +1 Oro</span></div>
                             <button class="hud-btn" onclick="craftItem('energy_core')">Fabricar</button>
                         </div>
                         <div style="background:rgba(22,27,34,0.8); border:1px solid #34d399; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-                            <div style="font-size:10px; color:#fff;"><strong>🏹 Haz de Flechas (+10)</strong><br><span style="font-size:8px; color:#8b949e;">1 Hierro [Fe] + 2 Madera</span></div>
+                            <div style="font-size:10px; color:#fff;"><strong>🏹 Haz de Flechas (+10)</strong><br><span style="font-size:8px; color:#8b949e;">1 Hierro + 2 Madera</span></div>
                             <button class="hud-btn" onclick="craftItem('arrows_pack')">Fabricar</button>
                         </div>
                         <div style="background:rgba(22,27,34,0.8); border:1px solid #f43f5e; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-                            <div style="font-size:10px; color:#fff;"><strong>❤️ Pulso Vital (+2 Corazones)</strong><br><span style="font-size:8px; color:#8b949e;">2 Hidrógeno [H] + 1 Silicio [Si]</span></div>
+                            <div style="font-size:10px; color:#fff;"><strong>❤️ Pulso Vital (+2 ❤️)</strong><br><span style="font-size:8px; color:#8b949e;">2 Hidrógeno + 1 Silicio</span></div>
                             <button class="hud-btn" onclick="craftItem('vital_pulse')">Fabricar</button>
                         </div>
                     </div>
                 </div>
-              <!-- 7. Pestaña Química -->
-<div id="tab-chemistry" class="menu-tab-content">
-    <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">LABORATORIO DE REACCIONES</h3>
-    <div style="display:flex; flex-direction:column; gap:6px;">
-        <div style="background:rgba(22,27,34,0.8); border:1px solid #38bdf8; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-            <div style="font-size:10px; color:#fff;"><strong>💧 Agua (H₂O)</strong><br><span style="font-size:8px; color:#8b949e;">2 Hidrógeno + 1 Oxígeno → +3 Corazones</span></div>
-            <button class="hud-btn" onclick="window.ChemistryMgr.craftMolecule('H2O')">Fabricar</button>
-        </div>
-        <div style="background:rgba(22,27,34,0.8); border:1px solid #fb923c; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-            <div style="font-size:10px; color:#fff;"><strong>⚔️ Acero (FeC)</strong><br><span style="font-size:8px; color:#8b949e;">1 Hierro + 1 Carbono → +Daño temporal</span></div>
-            <button class="hud-btn" onclick="window.ChemistryMgr.craftMolecule('Steel')">Fabricar</button>
-        </div>
-        <div style="background:rgba(22,27,34,0.8); border:1px solid #f43f5e; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
-            <div style="font-size:10px; color:#fff;"><strong>💣 Pólvora (CO₃)</strong><br><span style="font-size:8px; color:#8b949e;">1 Carbono + 3 Oxígeno → +1 Bomba</span></div>
-            <button class="hud-btn" onclick="window.ChemistryMgr.craftMolecule('Gunpowder')">Fabricar</button>
-        </div>
-    </div>
-</div>
 
-                <!-- 4. Pestaña Compendio -->
+                <div id="tab-chemistry" class="menu-tab-content">
+                    <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">LABORATORIO DE REACCIONES</h3>
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        <div style="background:rgba(22,27,34,0.8); border:1px solid #38bdf8; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
+                            <div style="font-size:10px; color:#fff;"><strong>💧 Agua (H₂O)</strong><br><span style="font-size:8px; color:#8b949e;">2 Hidrógeno + 1 Oxígeno → +3 Corazones</span></div>
+                            <button class="hud-btn" onclick="window.ChemistryMgr.craftMolecule('H2O')">Fabricar</button>
+                        </div>
+                        <div style="background:rgba(22,27,34,0.8); border:1px solid #fb923c; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
+                            <div style="font-size:10px; color:#fff;"><strong>⚔️ Acero (FeC)</strong><br><span style="font-size:8px; color:#8b949e;">1 Hierro + 1 Carbono → +Daño temporal</span></div>
+                            <button class="hud-btn" onclick="window.ChemistryMgr.craftMolecule('Steel')">Fabricar</button>
+                        </div>
+                        <div style="background:rgba(22,27,34,0.8); border:1px solid #f43f5e; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center;">
+                            <div style="font-size:10px; color:#fff;"><strong>💣 Pólvora (CO₃)</strong><br><span style="font-size:8px; color:#8b949e;">1 Carbono + 3 Oxígeno → +1 Bomba</span></div>
+                            <button class="hud-btn" onclick="window.ChemistryMgr.craftMolecule('Gunpowder')">Fabricar</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="tab-compendium" class="menu-tab-content">
                     <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">COMPENDIO DE ENEMIGOS</h3>
                     <div id="compendium-list" style="display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height: 300px;"></div>
                 </div>
 
-                <!-- 5. Pestaña Guía -->
                 <div id="tab-guide" class="menu-tab-content">
                     <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">GUÍA DE HYRULE</h3>
                     <div style="font-size:11px; color:#cbd5e1; line-height:1.5; background:rgba(22,27,34,0.8); padding:10px; border-radius:6px; border:1px solid #30363d;">
-                        <p><strong>Controles:</strong><br>WASD / Joystick (Mover)<br>Shift (Correr)<br>Space (Saltar)<br>K (Interactuar / Abrir cofre)<br>J (Atacar con flechas)<br>P (Portal Portátil)<br>U (Ascender)<br>Q/E (Excavar/Construir)<br>M (Menú de pausa)</p>
-                        <p style="margin-top:10px;"><strong>Objetivo:</strong><br>Explora las 3 capas (Superficie, Cielo, Subsuelo), recolecta minerales, derrota enemigos para subir de nivel y desafía a la Singularidad Abisal.</p>
+                        <p><strong>Controles:</strong><br>WASD / Joystick (Mover)<br>Shift (Correr)<br>Space (Saltar/Esquivar)<br>K (Interactuar)<br>J (Arco)<br>P (Bomba)<br>Tab (Z-Target)<br>Q/E (Terreno)<br>B (Colapso Cuántico)<br>M (Menú)</p>
+                        <p style="margin-top:10px;"><strong>Objetivo:</strong><br>Explora las 3 capas, recolecta minerales, derrota enemigos y desafía a la Singularidad Abisal.</p>
                     </div>
                 </div>
 
-                <!-- 6. Pestaña Sistema -->
                 <div id="tab-system" class="menu-tab-content">
                     <h3 style="color:#d4af37; font-family:'Cinzel',serif; margin:0 0 6px 0; font-size:11px;">SISTEMA DE GUARDADO</h3>
                     <div style="display:flex; flex-direction:column; gap:6px;">
-                        <button class="hud-btn" style="width:100%; padding:8px;" onclick="window.SaveMgr.saveGame(false)">💾 Guardar Partida (Manual)</button>
-                        <button class="hud-btn" style="width:100%; padding:8px;" onclick="window.SaveMgr.loadGame('manual')">📂 Cargar Partida Manual</button>
-                        <h4 style="color:#8b949e; font-size:10px; margin-top:10px; margin-bottom:4px;">Autoguardados Recientes:</h4>
+                        <button class="hud-btn" style="width:100%; padding:8px;" onclick="if(window.SaveMgr) window.SaveMgr.saveGame(false)">💾 Guardar Partida</button>
+                        <button class="hud-btn" style="width:100%; padding:8px;" onclick="if(window.SaveMgr) window.SaveMgr.loadGame('manual')">📂 Cargar Partida</button>
+                        <h4 style="color:#8b949e; font-size:10px; margin-top:10px; margin-bottom:4px;">Autoguardados:</h4>
                         <div id="autosave-list" style="display:flex; flex-direction:column; gap:4px; font-size:10px; color:#cbd5e1;"></div>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>
 
     <canvas id="game-canvas"></canvas>
 
-    <!-- ============================================================
-         LÓGICA DE PESTAÑAS (UI)
-         ============================================================ -->
+    <!-- LÓGICA DE PESTAÑAS (UI) -->
     <script>
         function switchTab(tabName, btnElement) {
             if (window.AudioMgr) window.AudioMgr.playSFX('ui_click');
@@ -222,63 +226,22 @@
             document.querySelectorAll('.menu-tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             
-            // Mostrar el seleccionado
             document.getElementById('tab-' + tabName)?.classList.add('active');
             btnElement?.classList.add('active');
             
-            // Actualizar datos según la pestaña
             if (tabName === 'map' && typeof renderMaps === 'function') setTimeout(() => renderMaps(true), 40);
             if (tabName === 'equipment' && typeof updateInventoryUI === 'function') updateInventoryUI();
             if (tabName === 'compendium' && typeof updateCompendiumUI === 'function') updateCompendiumUI();
             if (tabName === 'adventure' && typeof updateAdventureUI === 'function') updateAdventureUI();
-           if (tabName === 'chemistry' && typeof updateChemistryUI === 'function') updateChemistryUI();
-          if (tabName === 'system' && typeof updateSystemUI === 'function') updateSystemUI();
+            if (tabName === 'chemistry' && typeof updateChemistryUI === 'function') updateChemistryUI();
+            if (tabName === 'system' && typeof updateSystemUI === 'function') updateSystemUI();
         }
     </script>
 
     <!-- ============================================================
-         DATOS BASE (constantes globales)
+         ¡ÚNICO SCRIPT DEL JUEGO! 
+         El Oráculo inyectará todos los demás en orden.
          ============================================================ -->
-    <script src="hyrule_totk_map.js"></script>
-    <script src="TotkChestDatabase.js"></script>
-    <script src="WorldRegistryData.js"></script>
-    <script src="TotkRealWorldData.js"></script>
-
-    <!-- ============================================================
-         SISTEMAS (se auto-registran en window.XxxMgr)
-         ============================================================ -->
-<script src="SaveManager.js"></script>        <!-- 👈 NUEVO: PRIMERO (los demás se registran) -->
-<script src="TerrainInteractionSystem.js"></script>
-<script src="SkyManager.js"></script>
-<script src="ClimateSystem.js"></script>
-    <script src="ProgressionSystem.js"></script>
-    <script src="EnemyAIAndLevelSystem.js"></script>
-    <script src="SelfHealingEngine.js"></script>
-    <script src="RealTimeDebuggerAgent.js"></script>
-    <script src="TotkMechanicsSystem.js"></script>
-    <script src="TotkChestSystem.js"></script>
-    <script src="WorldLifeSystem.js"></script>
-    <script src="SaveSystem.js"></script>
-    
-    <!-- ⬇️ AÑADIDO EL SISTEMA DE AUDIO ⬇️ -->
-    <script src="AudioSystem.js"></script>
-  <script src="SoundFontSystem.js"></script>
-  <script src="WorldClock.js"></script> 
-<!-- ⬇️ AÑADIR ESTO PARA EL SPRINT 7 ⬇️ -->
-<!-- ⬇️ EL ORDEN CUÁNTICO ES VITAL ⬇️ -->
-  <script src="WaterSystem.js"></script>
-<script src="ChemistrySystem.js"></script> <!-- 👈 NUEVO -->
-    <script src="QuantumEngine.js"></script>          <!-- 1. El motor cuántico -->
-    <script src="UniversalSimulator.js"></script>     <!-- 2. El motor universal -->
-    <script src="ObserverBridge.js"></script>         <!-- 3. El puente visual -->
-    <script src="QuantumUniversalBridge.js"></script> <!-- 4. El puente cuántico (al final) -->
-  <script src="AtmosphericBridge.js"></script> <!-- 👈 NUEVO -->
-   <script src="EquipmentSystem.js"></script> 
-  <!-- ============================================================
-         MOTOR PRINCIPAL (depende de todos los anteriores)
-         ============================================================ -->
-    <script src="game.js"></script>
-   <script src="LocalAIAgent.js"></script>
-
+    <script src="LocalAIAgent.js"></script>
 </body>
 </html>

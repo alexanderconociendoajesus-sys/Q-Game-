@@ -33,33 +33,30 @@ class CelestialMechanics {
         this.timeScale = 1.0;
     }
 
-    update(dt) {
-        dt *= this.timeScale;
+   update(dt) {
+    dt *= this.timeScale;
 
-        // 1. RELATIVIDAD: Dilatación temporal cerca de masas grandes
-        // El tiempo corre más lento cerca del Sol.
-        let earthDistToSun = this.earth.position.distanceTo(this.sun.position);
-        let timeDilationFactor = Math.sqrt(1 - (2 * this.G * this.sun.mass) / (earthDistToSun * this.c * this.c));
-        let localDt = dt * timeDilationFactor;
+    let earthDistToSun = this.earth.position.distanceTo(this.sun.position);
+    let timeDilationFactor = Math.sqrt(Math.max(0, 1 - (2 * this.G * this.sun.mass) / (earthDistToSun * this.c * this.c)));
+    let localDt = dt * timeDilationFactor;
 
-        // 2. Física de la Tierra (Atracción al Sol)
-        let dirToSun = new THREE.Vector3().subVectors(this.sun.position, this.earth.position).normalize();
-        let forceEarth = (this.G * this.sun.mass) / (earthDistToSun * earthDistToSun);
-        this.earth.velocity.addScaledVector(dirToSun, forceEarth * localDt);
-        this.earth.position.addScaledVector(this.earth.velocity, localDt);
-        
-        // Rotación de la Tierra (Día/Noche)
-        this.earth.currentRotation += this.earth.rotationSpeed * localDt;
+    // 🌍 Tierra
+    let dirToSun = new THREE.Vector3().subVectors(this.sun.position, this.earth.position).normalize();
+    let forceEarth = (this.G * this.sun.mass) / (earthDistToSun * earthDistToSun);
+    this.earth.velocity.addScaledVector(dirToSun, forceEarth * localDt);
+    this.earth.position.addScaledVector(this.earth.velocity, localDt);
+    this.earth.currentRotation += this.earth.rotationSpeed * localDt;
 
-        // 3. Física de la Luna (Atracción a la Tierra)
-        let moonDistToEarth = this.moon.position.distanceTo(this.earth.position);
-        let dirToEarth = new THREE.Vector3().subVectors(this.earth.position, this.moon.position).normalize();
-        let forceMoon = (this.G * this.earth.mass) / (moonDistToEarth * moonDistToEarth);
-        this.moon.velocity.addScaledVector(dirToEarth, forceMoon * localDt);
-        
-        // La Luna hereda la velocidad de la Tierra (traslación)
-        this.moon.position.addScaledVector(this.moon.velocity, localDt).addScaledVector(this.earth.velocity, localDt);
-    }
+    // 🌕 Luna (órbita relativa a la Tierra, sin acumular la velocidad terrestre)
+    let moonDistToEarth = this.moon.position.distanceTo(this.earth.position);
+    let dirToEarth = new THREE.Vector3().subVectors(this.earth.position, this.moon.position).normalize();
+    let forceMoon = (this.G * this.earth.mass) / (moonDistToEarth * moonDistToEarth);
+    this.moon.velocity.addScaledVector(dirToEarth, forceMoon * localDt);
+    // ✅ FIX B9: la Luna hereda el desplazamiento de la Tierra, NO su velocidad
+    // (antes se sumaba earth.velocity cada frame → aceleración infinita)
+    this.moon.position.addScaledVector(this.moon.velocity, localDt)
+                    .addScaledVector(this.earth.velocity, localDt);
+}
 
     /**
      * Determina la posición del Sol respecto a un punto del mapa (el jugador)

@@ -68,12 +68,20 @@ class ClimateSystem {
     }
 
     showWeatherBanner(text) {
-        const banner = document.getElementById('weather-banner');
-        if (!banner) return;
-        banner.textContent = text;
-        banner.classList.add('show');
-        setTimeout(() => banner.classList.remove('show'), 3000);
-    }
+    const banner = document.getElementById('weather-banner');
+    if (!banner) return;
+    
+    // ✅ FIX: Cancelar el temporizador anterior si existe
+    if (this._bannerTimeout) clearTimeout(this._bannerTimeout);
+    
+    banner.textContent = text;
+    banner.classList.add('show');
+    
+    // ✅ FIX: Ocultar estrictamente después de 4 segundos
+    this._bannerTimeout = setTimeout(() => {
+        banner.classList.remove('show');
+    }, 4000);
+}
 
     ensureParticles(scene) {
         if (!scene || this.particles) return;
@@ -163,19 +171,21 @@ class ClimateSystem {
     }
 
     update(dt, playerPos, scene, dirLight) {
-        this.weatherTimer += dt;
+    this.weatherTimer += dt;
 
-        if (playerPos && typeof currentLayer !== 'undefined' && currentLayer === 'surface') {
-            this.detectBiome(playerPos.x, playerPos.z);
-        }
+    if (playerPos && typeof currentLayer !== 'undefined' && currentLayer === 'surface') {
+        this.detectBiome(playerPos.x, playerPos.z);
+    }
 
-        if (this.weatherTimer >= this.weatherDuration) {
-            this.weatherTimer = 0;
-            this.cycleWeather(scene, dirLight);
-        }
+    // ✅ FIX S2: si AtmosPhysics controla, no rotar clima aleatoriamente
+    if (!this._atmosControlled && this.weatherTimer >= this.weatherDuration) {
+        this.weatherTimer = 0;
+        this.cycleWeather(scene, dirLight);
+    }
 
-        this.updateParticles(dt, playerPos, scene);
-        this.updateLightning(dt, dirLight);
+    this.updateParticles(dt, playerPos, scene);
+    this.updateLightning(dt, dirLight);
+    
 
         // Mecánica de Frío/Calor (solo si no hay luna de sangre)
         if (playerPos && typeof player !== 'undefined' && typeof damagePlayer === 'function') {
@@ -222,6 +232,10 @@ class ClimateSystem {
     }
 
     cycleWeather(scene, dirLight) {
+    // ✅ FIX S2 REAL: si AtmosPhysics controla, nunca rotar clima aleatoriamente
+    if (this._atmosControlled) return;
+    // ... resto igual
+
         let weathers = ['clear', 'breeze', 'rain', 'thunder', 'snow'];
         let weights = [0.35, 0.25, 0.2, 0.1, 0.1];
 
